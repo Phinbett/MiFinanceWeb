@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { useAuth } from '@/app/auth/AuthContext'
 import type { AxiosError } from 'axios'
-import type { LoginFailureResponse } from '@/types/auth'
+import type { ApiErrorResponse } from '@/types/api'
 import { useState } from 'react'
 import { debug } from '@/utils/debug'
 
@@ -36,18 +36,14 @@ export function LoginPage() {
       debug.success('Auth/Login', 'Login succeeded — navigating to dashboard')
       navigate('/dashboard')
     } catch (err) {
-      const axiosErr = err as AxiosError<LoginFailureResponse>
+      const axiosErr = err as AxiosError<ApiErrorResponse>
       const data = axiosErr.response?.data
-      debug.error('Auth/Login', 'Login failed', { errorCode: data?.errorCode, remainingAttempts: data?.remainingAttempts, isLocked: data?.isLocked })
-      if (data?.errorCode === 'ACCOUNT_LOCKED') {
-        toast.error(`Account locked. Try again in ${Math.ceil((data.remainingSeconds ?? 0) / 60)} min.`)
-      } else if (data?.message) {
-        toast.error(data.message)
-        if (data.remainingAttempts !== undefined && data.remainingAttempts > 0) {
-          setError('password', { message: `${data.remainingAttempts} attempts remaining` })
-        }
+      debug.error('Auth/Login', 'Login failed', { code: data?.code, message: data?.message })
+      if (data?.code === 'INVALID_CREDENTIALS') {
+        toast.error('Incorrect email or password.')
+        setError('password', { message: 'Incorrect email or password' })
       } else {
-        toast.error('Login failed. Please try again.')
+        toast.error(data?.message ?? 'Login failed. Please try again.')
       }
     }
   }
@@ -218,9 +214,14 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-1.5">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-white/70">
+                  Password
+                </label>
+                <Link to="/forgot-password" className="text-xs text-white/60 hover:text-[#D8E9A8] transition-colors">
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -240,15 +241,6 @@ export function LoginPage() {
               {errors.password?.message && (
                 <p className="mt-1.5 text-sm text-red-300/80">{errors.password.message}</p>
               )}
-            </div>
-
-            <div className="flex justify-end">
-              <Link
-                to="/forgot-password"
-                className="text-xs text-white/60 hover:text-[#D8E9A8] transition-colors"
-              >
-                Forgot password?
-              </Link>
             </div>
 
             <button

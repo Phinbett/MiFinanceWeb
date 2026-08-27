@@ -1,69 +1,81 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
 import { authApi } from '@/app/api/authApi'
-import { profileApi } from '@/app/api/profileApi'
 import { setTokens, clearTokens } from '@/app/api/axiosInstance'
 import type { AuthResponse, LoginRequest, RegisterRequest } from '@/types/auth'
-import type { ProfileResponse } from '@/types/profile'
 import { debug } from '@/utils/debug'
 
-interface AuthState {
-  user: ProfileResponse | null
-  isAuthenticated: boolean
-  isLoading: boolean
+export interface AuthUser {
+  userId: string
+  financialProfileId: string
+  displayName: string
+  email: string
 }
 
-interface AuthContextValue extends AuthState {
+const STORAGE_KEY = 'authUser'
+
+function loadStoredUser(): AuthUser | null {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as AuthUser
+  } catch {
+    return null
+  }
+}
+
+function storeUser(user: AuthUser | null) {
+  if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+  else localStorage.removeItem(STORAGE_KEY)
+}
+
+function toAuthUser(response: AuthResponse): AuthUser {
+  return {
+    userId: response.userId,
+    financialProfileId: response.financialProfileId,
+    displayName: response.displayName,
+    email: response.email,
+  }
+}
+
+interface AuthContextValue {
+  user: AuthUser | null
+  financialProfileId: string | null
+  isAuthenticated: boolean
+  isLoading: boolean
   login: (data: LoginRequest) => Promise<AuthResponse>
   register: (data: RegisterRequest) => Promise<AuthResponse>
   logout: () => Promise<void>
-  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<ProfileResponse | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  const refreshUser = useCallback(async () => {
-    debug.info('Auth', 'Refreshing user profile from API')
-    try {
-      const profile = await profileApi.get()
-      setUser(profile)
-      debug.success('Auth', 'User profile loaded', { name: profile.name, email: profile.email })
-    } catch (err) {
-      setUser(null)
-      debug.error('Auth', 'Failed to load user profile', err)
-    }
-  }, [])
-
-  useEffect(() => {
-    const token = localStorage.getItem('accessToken')
-    if (!token) {
-      debug.info('Auth', 'No stored token — skipping session restore')
-      setIsLoading(false)
-      return
-    }
-    debug.info('Auth', 'Stored token found — restoring session')
-    refreshUser().finally(() => setIsLoading(false))
-  }, [refreshUser])
+  // The backend has no "who am I" endpoint — the full user record only comes back from
+  // register/login/refresh, so we persist it alongside the tokens and rehydrate synchronously.
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    const stored = loadStoredUser()
+    const hasToken = !!localStorage.getItem('accessToken')
+    return hasToken ? stored : null
+  })
 
   const login = useCallback(async (data: LoginRequest) => {
     debug.action('Auth', 'Login attempt', { email: data.email })
     const response = await authApi.login(data)
     setTokens(response.accessToken, response.refreshToken)
-    const profile = await profileApi.get()
-    setUser(profile)
-    debug.success('Auth', 'Login successful', { userId: response.userId, name: response.name })
+    const authUser = toAuthUser(response)
+    storeUser(authUser)
+    setUser(authUser)
+    debug.success('Auth', 'Login successful', { userId: response.userId })
     return response
   }, [])
 
   const register = useCallback(async (data: RegisterRequest) => {
-    debug.action('Auth', 'Register attempt', { name: data.name, email: data.email })
+    debug.action('Auth', 'Register attempt', { email: data.email })
     const response = await authApi.register(data)
     setTokens(response.accessToken, response.refreshToken)
-    const profile = await profileApi.get()
-    setUser(profile)
+    const authUser = toAuthUser(response)
+    storeUser(authUser)
+    setUser(authUser)
     debug.success('Auth', 'Registration successful', { userId: response.userId })
     return response
   }, [])
@@ -80,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     clearTokens()
+    storeUser(null)
     setUser(null)
     debug.info('Auth', 'Tokens cleared — user logged out')
   }, [])
@@ -88,12 +101,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        financialProfileId: user?.financialProfileId ?? null,
         isAuthenticated: !!user,
-        isLoading,
+        isLoading: false,
         login,
         register,
         logout,
-        refreshUser,
       }}
     >
       {children}

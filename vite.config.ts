@@ -14,10 +14,10 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: process.env.PORT ? Number(process.env.PORT) : 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5299',
         changeOrigin: true,
       },
     },

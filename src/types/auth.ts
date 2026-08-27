@@ -1,11 +1,11 @@
 export interface AuthResponse {
   userId: string
-  name: string
+  financialProfileId: string
+  displayName: string
   email: string
   accessToken: string
   refreshToken: string
   accessTokenExpiresAt: string
-  emailVerified: boolean
 }
 
 export interface LoginRequest {
@@ -14,24 +14,20 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
-  name: string
+  displayName: string
   email: string
   password: string
-}
-
-export interface LoginFailureResponse {
-  success: false
-  errorCode: 'INVALID_CREDENTIALS' | 'ACCOUNT_LOCKED' | 'RATE_LIMIT_EXCEEDED'
-  message: string
-  remainingAttempts: number
-  isLocked: boolean
-  remainingSeconds: number | null
-  lockExpiresAt: string | null
-  showForgotPasswordSuggestion: boolean
+  baseCurrency?: string
 }
 
 export interface RefreshRequest {
   refreshToken: string
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
 }
 
 export interface RequestPasswordResetRequest {
@@ -40,12 +36,6 @@ export interface RequestPasswordResetRequest {
 
 export interface ResetPasswordRequest {
   token: string
-  newPassword: string
-  confirmPassword: string
-}
-
-export interface ChangePasswordRequest {
-  currentPassword: string
   newPassword: string
   confirmPassword: string
 }

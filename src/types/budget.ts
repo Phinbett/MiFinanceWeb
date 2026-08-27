@@ -1,37 +1,25 @@
-export interface BudgetResponse {
+export interface Budget {
   id: string
+  financialProfileId: string
   accountId: string
-  accountName: string
-  year: number
-  month: number | null
-  budgetAmount: number
-  actualSpending: number
-  remainingAmount: number
-  variance: number
-  notes: string | null
-  isActive: boolean
+  name: string
+  amount: number
+  lastBreachedPeriod: string | null
   createdAt: string
 }
 
-export interface BudgetSummaryResponse {
-  year: number
-  month: number | null
-  totalBudgeted: number
-  totalSpent: number
-  totalRemaining: number
-  budgets: BudgetResponse[]
-}
-
 export interface CreateBudgetRequest {
+  name: string
+  amount: number
   accountId: string
-  year: number
-  month?: number | null
-  budgetAmount: number
-  notes?: string
 }
 
-export interface UpdateBudgetRequest {
-  budgetAmount?: number
-  notes?: string
-  isActive?: boolean
+export interface BudgetStatus {
+  budgetId: string
+  name: string
+  accountId: string
+  amount: number
+  spent: number
+  percentUsed: number
+  isBreached: boolean
 }

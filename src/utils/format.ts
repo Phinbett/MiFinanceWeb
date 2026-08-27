@@ -41,27 +41,53 @@ export const TRANSACTION_TYPE_LABELS: Record<number, string> = {
   0: 'Income',
   1: 'Expense',
   2: 'Transfer',
-  3: 'Adjustment',
+  3: 'Opening Balance',
+  4: 'Manual Adjustment',
+  5: 'Daily Log',
+  6: 'Recurring',
 }
 
-export const ACCOUNT_CATEGORY_LABELS: Record<number, string> = {
+export const ACCOUNT_TYPE_LABELS: Record<number, string> = {
   0: 'Asset',
   1: 'Liability',
-  2: 'Equity',
-  3: 'Income',
-  4: 'Expense',
+  2: 'Income',
+  3: 'Expense',
+  4: 'Equity',
 }
 
-export const FREQUENCY_LABELS: Record<number, string> = {
-  0: 'Daily',
-  1: 'Weekly',
-  2: 'Monthly',
+export const FINANCIAL_PLAN_TYPE_LABELS: Record<number, string> = {
+  0: 'Goal',
+  1: 'Project',
+  2: 'Obligation',
+}
+
+export const FINANCIAL_PLAN_STATUS_LABELS: Record<number, string> = {
+  0: 'Draft',
+  1: 'Active',
+  2: 'Completed',
+  3: 'Cancelled',
+  4: 'Archived',
+}
+
+export const LOAN_STATUS_LABELS: Record<number, string> = {
+  0: 'Draft',
+  1: 'Active',
+  2: 'Completed',
+  3: 'Archived',
 }
 
 export const NOTIFICATION_TYPE_LABELS: Record<number, string> = {
-  0: 'Password Reset',
-  1: 'Email Verification',
-  2: 'Reminder',
-  3: 'System',
-  4: 'Security',
+  0: 'Security',
+  1: 'Transaction Recorded',
+  2: 'Transaction Failed',
+  3: 'Obligation Due',
+  4: 'Budget Breached',
+}
+
+export const LOAN_ADJUSTMENT_TYPE_LABELS: Record<number, string> = {
+  0: 'Penalty',
+  1: 'Administrative Fee',
+  2: 'Waiver',
+  3: 'Correction',
+  4: 'Other',
 }

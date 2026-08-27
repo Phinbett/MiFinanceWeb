@@ -4,6 +4,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   RefreshRequest,
+  ChangePasswordRequest,
   RequestPasswordResetRequest,
   ResetPasswordRequest,
 } from '@/types/auth'
@@ -18,18 +19,14 @@ export const authApi = {
   refresh: (data: RefreshRequest) =>
     api.post<AuthResponse>('/auth/refresh', data).then((r) => r.data),
 
-  logout: (refreshToken: string) =>
-    api.post('/auth/logout', { refreshToken }),
+  logout: (refreshToken: string) => api.post('/auth/logout', { refreshToken }),
+
+  revoke: (refreshToken: string) => api.post('/auth/revoke', { refreshToken }),
+
+  changePassword: (data: ChangePasswordRequest) => api.post('/auth/change-password', data),
 
   requestPasswordReset: (data: RequestPasswordResetRequest) =>
-    api.post<{ message: string }>('/auth/request-password-reset', data).then((r) => r.data),
+    api.post('/auth/request-password-reset', data),
 
-  resetPassword: (data: ResetPasswordRequest) =>
-    api.post('/auth/reset-password', data),
-
-  sendVerification: () =>
-    api.post<{ message: string }>('/auth/send-verification').then((r) => r.data),
-
-  verifyEmail: (token: string) =>
-    api.post('/auth/verify-email', { token }),
+  resetPassword: (data: ResetPasswordRequest) => api.post('/auth/reset-password', data),
 }

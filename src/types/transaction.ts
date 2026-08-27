@@ -1,46 +1,46 @@
-export type TransactionType = 0 | 1 | 2 | 3
-// 0=Income, 1=Expense, 2=Transfer, 3=Adjustment
+export type TransactionType = 0 | 1 | 2 | 3 | 4 | 5 | 6
+// 0=Income, 1=Expense, 2=Transfer, 3=OpeningBalance, 4=ManualAdjustment, 5=DailyLog, 6=Recurring
 
-export interface TransactionEntryResponse {
+export interface Transaction {
   id: string
-  sourceAccountId: string | null
-  sourceAccountName: string | null
-  destinationAccountId: string | null
-  destinationAccountName: string | null
+  financialProfileId: string
+  type: TransactionType
   amount: number
-  notes: string | null
+  currency: string
+  date: string
+  debitAccountId: string
+  creditAccountId: string
+  description: string | null
+  reference: string | null
+  reversalOfTransactionId: string | null
+  financialPlanId: string | null
   createdAt: string
 }
 
-export interface TransactionResponse {
-  id: string
-  transactionType: TransactionType
-  referenceNumber: string | null
-  description: string
-  transactionDate: string
-  createdAt: string
-  entries: TransactionEntryResponse[]
-}
-
-export interface CreateTransactionEntryRequest {
-  sourceAccountId?: string | null
-  destinationAccountId?: string | null
+export interface RecordIncomeRequest {
+  toAccountId: string
   amount: number
-  notes?: string
-}
-
-export interface CreateTransactionRequest {
-  transactionType: TransactionType
-  description: string
-  transactionDate?: string
-  referenceNumber?: string
-  entries: CreateTransactionEntryRequest[]
-}
-
-export interface UpdateTransactionRequest {
+  currency: string
+  date: string
   description?: string
-  referenceNumber?: string
-  transactionDate?: string
-  // When included, old entry balance effects are reversed and new entries applied atomically
-  entries?: CreateTransactionEntryRequest[]
+  reference?: string
+}
+
+export interface RecordExpenseRequest {
+  fromAccountId: string
+  amount: number
+  currency: string
+  date: string
+  description?: string
+  reference?: string
+}
+
+export interface TransferRequest {
+  fromAccountId: string
+  toAccountId: string
+  amount: number
+  currency: string
+  date: string
+  description?: string
+  reference?: string
 }

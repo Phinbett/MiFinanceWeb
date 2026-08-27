@@ -12,14 +12,9 @@ import type { ApiErrorResponse } from '@/types/api'
 import { debug } from '@/utils/debug'
 
 const schema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
+  displayName: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Enter a valid email'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Must contain uppercase')
-    .regex(/[0-9]/, 'Must contain number')
-    .regex(/[^a-zA-Z0-9]/, 'Must contain special character'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -35,7 +30,7 @@ export function RegisterPage() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const onSubmit = async (values: FormValues) => {
-    debug.action('Auth/Register', 'Register form submitted', { name: values.name, email: values.email })
+    debug.action('Auth/Register', 'Register form submitted', { displayName: values.displayName, email: values.email })
     try {
       await authRegister(values)
       toast.success('Account created! Welcome to Mi Finance.')
@@ -89,8 +84,8 @@ export function RegisterPage() {
               label="Full Name"
               placeholder="Jane Doe"
               autoComplete="name"
-              error={errors.name?.message}
-              {...register('name')}
+              error={errors.displayName?.message}
+              {...register('displayName')}
             />
             <Input
               label="Email"

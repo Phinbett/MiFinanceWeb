@@ -1,27 +1,24 @@
-import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { accountApi } from '@/app/api/accountApi'
-import { currencyApi } from '@/app/api/currencyApi'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
-import type { FinancialAccountResponse } from '@/types/account'
+import { useAuth } from '@/app/auth/AuthContext'
+import { ACCOUNT_TYPE_LABELS } from '@/utils/format'
 import { debug } from '@/utils/debug'
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
-  accountTypeId: z.string().min(1, 'Account type is required'),
+  type: z.coerce.number().int().min(0).max(4),
+  category: z.string().optional(),
   parentAccountId: z.string().optional(),
   openingBalance: z.coerce.number().default(0),
-  currencyId: z.string().optional(),
-  displayOrder: z.coerce.number().default(0),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -29,29 +26,18 @@ type FormValues = z.infer<typeof schema>
 interface Props {
   open: boolean
   onClose: () => void
-  account?: FinancialAccountResponse | null
 }
 
-export function AccountFormModal({ open, onClose, account }: Props) {
+const TYPE_OPTIONS = Object.entries(ACCOUNT_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+
+export function AccountFormModal({ open, onClose }: Props) {
+  const { financialProfileId } = useAuth()
   const qc = useQueryClient()
-  const isEdit = !!account
-
-  const { data: types = [] } = useQuery({
-    queryKey: QUERY_KEYS.accountTypes,
-    queryFn: accountApi.listTypes,
-    enabled: open,
-  })
-
-  const { data: currencies = [] } = useQuery({
-    queryKey: QUERY_KEYS.currencies,
-    queryFn: currencyApi.list,
-    enabled: open,
-  })
 
   const { data: accounts = [] } = useQuery({
-    queryKey: QUERY_KEYS.accounts,
-    queryFn: accountApi.list,
-    enabled: open,
+    queryKey: QUERY_KEYS.accounts(financialProfileId!),
+    queryFn: () => accountApi.list(financialProfileId!),
+    enabled: open && !!financialProfileId,
   })
 
   const {
@@ -61,104 +47,63 @@ export function AccountFormModal({ open, onClose, account }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema) as never,
-    defaultValues: { openingBalance: 0, displayOrder: 0 },
+    defaultValues: { type: 0, openingBalance: 0 },
   })
-
-  useEffect(() => {
-    if (account) {
-      reset({
-        name: account.name,
-        description: account.description ?? '',
-        accountTypeId: account.accountTypeId,
-        parentAccountId: account.parentAccountId ?? '',
-        openingBalance: account.openingBalance,
-        currencyId: account.currencyId ?? '',
-        displayOrder: account.displayOrder,
-      })
-    } else {
-      reset({ name: '', description: '', accountTypeId: '', parentAccountId: '', openingBalance: 0, currencyId: '', displayOrder: 0 })
-    }
-  }, [account, reset])
 
   const mutation = useMutation({
     mutationFn: (data: FormValues) => {
       const payload = {
-        ...data,
+        name: data.name,
+        type: data.type as 0 | 1 | 2 | 3 | 4,
+        category: data.category || null,
         parentAccountId: data.parentAccountId || null,
-        currencyId: data.currencyId || null,
-      }
-      if (isEdit) {
-        debug.action('Accounts', `Update account: "${account!.name}"`, { id: account!.id, payload })
-        return accountApi.update(account!.id, payload)
+        openingBalance: data.openingBalance,
       }
       debug.action('Accounts', `Create account: "${data.name}"`, payload)
-      return accountApi.create(payload)
+      return accountApi.create(financialProfileId!, payload)
     },
     onSuccess: (result) => {
-      qc.invalidateQueries({ queryKey: ['accounts'] })
-      toast.success(isEdit ? 'Account updated' : 'Account created')
-      debug.success('Accounts', isEdit ? 'Account updated' : 'Account created', result)
+      qc.invalidateQueries({ queryKey: ['accounts', financialProfileId] })
+      qc.invalidateQueries({ queryKey: ['reports', financialProfileId] })
+      toast.success('Account created')
+      debug.success('Accounts', 'Account created', result)
+      reset()
       onClose()
     },
     onError: (err) => {
-      toast.error('Failed to save account')
+      toast.error('Failed to create account')
       debug.error('Accounts', 'Failed to save account', err)
     },
   })
 
-  const typeOptions = types.map((t) => ({ value: t.id, label: t.name }))
-  const currencyOptions = currencies.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))
-  const parentOptions = accounts
-    .filter((a) => a.id !== account?.id)
-    .map((a) => ({ value: a.id, label: a.name }))
+  const parentOptions = accounts.map((a) => ({ value: a.id, label: a.name }))
 
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? 'Edit Account' : 'New Account'} size="md">
+    <Modal open={open} onClose={onClose} title="New Account" size="md">
       <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
         <Input label="Account Name" error={errors.name?.message} {...register('name')} />
         <div className="grid grid-cols-2 gap-4">
-  <div className="space-y-4">
-        <Input label="Description" error={errors.description?.message} {...register('description')} />
-        <Select
-          label="Account Type"
-          options={typeOptions}
-          placeholder="Select type"
-          error={errors.accountTypeId?.message}
-          {...register('accountTypeId')}
-        /> 
-        <Select
-          label="Currency (optional)"
-          options={[{ value: '', label: 'Default (user currency)' }, ...currencyOptions]}
-          {...register('currencyId')}
-        />
+          <Select label="Account Type" options={TYPE_OPTIONS} error={errors.type?.message} {...register('type')} />
+          <Input label="Category (optional)" placeholder="e.g. Savings, Cash" {...register('category')} />
         </div>
-  <div className="space-y-4">
-        <Select
-          label="Parent Account (optional)"
-          options={[{ value: '', label: 'None (root account)' }, ...parentOptions]}
-          {...register('parentAccountId')}
-        />
-                 <Input
+        <div className="grid grid-cols-2 gap-4">
+          <Select
+            label="Parent Account (optional)"
+            options={[{ value: '', label: 'None (root account)' }, ...parentOptions]}
+            {...register('parentAccountId')}
+          />
+          <Input
             label="Opening Balance"
             type="number"
             step="0.01"
             error={errors.openingBalance?.message}
             {...register('openingBalance')}
           />
-        <Input
-          label="Display Order"
-          type="number"
-          error={errors.displayOrder?.message}
-          {...register('displayOrder')}
-        />
-  </div>
-</div>
+        </div>
 
         <div className="flex gap-3 justify-end pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>
-            {isEdit ? 'Save Changes' : 'Create Account'}
-          </Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>Create Account</Button>
         </div>
       </form>
     </Modal>

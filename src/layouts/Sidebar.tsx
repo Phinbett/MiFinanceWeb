@@ -1,8 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  HiHome, HiCreditCard, HiArrowsRightLeft, HiChartBar, HiCalendar,
-  HiDocumentChartBar, HiCurrencyDollar, HiBell, HiUser, HiCog6Tooth,
+  HiHome, HiCreditCard, HiArrowsRightLeft, HiChartPie, HiFlag, HiFolder, HiBanknotes,
+  HiDocumentChartBar, HiCog6Tooth,
   HiArrowRightOnRectangle, HiChevronLeft, HiChevronRight,
 } from 'react-icons/hi2'
 import { useAuth } from '@/app/auth/AuthContext'
@@ -13,15 +13,14 @@ const NAV_ITEMS = [
   { to: '/dashboard', icon: HiHome, label: 'Dashboard' },
   { to: '/accounts', icon: HiCreditCard, label: 'Accounts' },
   { to: '/transactions', icon: HiArrowsRightLeft, label: 'Transactions' },
-  { to: '/budgets', icon: HiChartBar, label: 'Budgets' },
-  { to: '/recurring', icon: HiCalendar, label: 'Recurring' },
+  { to: '/budgets', icon: HiChartPie, label: 'Budgets' },
+  { to: '/goals', icon: HiFlag, label: 'Goals' },
+  { to: '/projects', icon: HiFolder, label: 'Projects' },
+  { to: '/loans', icon: HiBanknotes, label: 'Loans' },
   { to: '/reports', icon: HiDocumentChartBar, label: 'Reports' },
-  { to: '/currencies', icon: HiCurrencyDollar, label: 'Currencies' },
-  { to: '/notifications', icon: HiBell, label: 'Notifications' },
 ] as const
 
 const BOTTOM_ITEMS = [
-  { to: '/profile', icon: HiUser, label: 'Profile' },
   { to: '/settings', icon: HiCog6Tooth, label: 'Settings' },
 ] as const
 
@@ -149,7 +148,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {/* User + Logout */}
         {!collapsed && user && (
           <div className="mt-2 px-2.5 py-2">
-            <p className="text-white text-xs font-medium truncate">{user.name}</p>
+            <p className="text-white text-xs font-medium truncate">{user.displayName}</p>
             <p className="text-white/50 text-[10px] truncate">{user.email}</p>
           </div>
         )}

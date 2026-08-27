@@ -17,12 +17,12 @@ const AccountsPage = lazy(() => import('@/features/accounts/AccountsPage').then(
 const LedgerPage = lazy(() => import('@/features/accounts/LedgerPage').then((m) => ({ default: m.LedgerPage })))
 const TransactionsPage = lazy(() => import('@/features/transactions/TransactionsPage').then((m) => ({ default: m.TransactionsPage })))
 const BudgetsPage = lazy(() => import('@/features/budgets/BudgetsPage').then((m) => ({ default: m.BudgetsPage })))
-const RecurringPage = lazy(() => import('@/features/recurring/RecurringPage').then((m) => ({ default: m.RecurringPage })))
+const GoalsPage = lazy(() => import('@/features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })))
+const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
+const LoansPage = lazy(() => import('@/features/loans/LoansPage').then((m) => ({ default: m.LoansPage })))
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })))
-const CurrenciesPage = lazy(() => import('@/features/currencies/CurrenciesPage').then((m) => ({ default: m.CurrenciesPage })))
-const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
-const ProfilePage = lazy(() => import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 
 function NotFound() {
   return (
@@ -59,12 +59,14 @@ export function AppRouter() {
               <Route path="/accounts/:id/ledger" element={<LedgerPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/budgets" element={<BudgetsPage />} />
-              <Route path="/recurring" element={<RecurringPage />} />
+              <Route path="/goals" element={<GoalsPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/loans" element={<LoansPage />} />
               <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/currencies" element={<CurrenciesPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/profile" element={<Navigate to="/settings" replace />} />
+              <Route path="/security" element={<Navigate to="/settings" replace />} />
             </Route>
           </Route>
 

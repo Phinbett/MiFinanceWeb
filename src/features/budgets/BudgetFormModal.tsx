@@ -11,15 +11,13 @@ import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
-import type { BudgetResponse } from '@/types/budget'
+import { useAuth } from '@/app/auth/AuthContext'
 import { debug } from '@/utils/debug'
 
 const schema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  amount: z.coerce.number().positive('Amount must be positive'),
   accountId: z.string().min(1, 'Account is required'),
-  year: z.coerce.number().int().min(2000).max(2100),
-  month: z.coerce.number().int().min(1).max(12).optional(),
-  budgetAmount: z.coerce.number().positive('Amount must be positive'),
-  notes: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -27,100 +25,75 @@ type FormValues = z.infer<typeof schema>
 interface Props {
   open: boolean
   onClose: () => void
-  budget?: BudgetResponse | null
-  defaultYear?: number
-  defaultMonth?: number
 }
 
-export function BudgetFormModal({ open, onClose, budget, defaultYear, defaultMonth }: Props) {
+export function BudgetFormModal({ open, onClose }: Props) {
+  const { financialProfileId } = useAuth()
   const qc = useQueryClient()
-  const isEdit = !!budget
 
   const { data: accounts = [] } = useQuery({
-    queryKey: QUERY_KEYS.accounts,
-    queryFn: accountApi.list,
-    enabled: open,
+    queryKey: QUERY_KEYS.accounts(financialProfileId!),
+    queryFn: () => accountApi.list(financialProfileId!),
+    enabled: open && !!financialProfileId,
   })
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as never,
-    defaultValues: { year: defaultYear ?? new Date().getFullYear(), month: defaultMonth },
-  })
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
+  const accountOptions = accounts.filter((a) => !a.isSystem).map((a) => ({ value: a.id, label: a.name }))
+
+  // Sync react-hook-form's value with the browser's default selection once options load async.
+  const accountId = watch('accountId')
   useEffect(() => {
-    if (budget) {
-      reset({
-        accountId: budget.accountId,
-        year: budget.year,
-        month: budget.month ?? undefined,
-        budgetAmount: budget.budgetAmount,
-        notes: budget.notes ?? '',
-      })
-    } else {
-      reset({ year: defaultYear, month: defaultMonth, budgetAmount: 0 })
+    if (!accountId && accountOptions.length > 0) {
+      setValue('accountId', accountOptions[0].value, { shouldValidate: false })
     }
-  }, [budget, defaultYear, defaultMonth, reset])
+  }, [accountOptions, accountId, setValue])
 
   const mutation = useMutation({
-    mutationFn: (data: FormValues) => {
-      if (isEdit) {
-        debug.action('Budgets', `Update budget: "${budget!.accountName}"`, {
-          id: budget!.id,
-          budgetAmount: data.budgetAmount,
-          notes: data.notes,
-        })
-        return budgetApi.update(budget!.id, { budgetAmount: data.budgetAmount, notes: data.notes })
-      }
-      debug.action('Budgets', `Create budget for account: "${data.accountId}"`, data)
-      return budgetApi.create(data)
-    },
-    onSuccess: (result) => {
-      qc.invalidateQueries({ queryKey: ['budgets'] })
-      toast.success(isEdit ? 'Budget updated' : 'Budget created')
-      debug.success('Budgets', isEdit ? 'Budget updated' : 'Budget created', result)
+    mutationFn: (data: FormValues) =>
+      budgetApi.create(financialProfileId!, {
+        name: data.name,
+        amount: data.amount,
+        accountId: data.accountId,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.budgets(financialProfileId!) })
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.budgetStatuses(financialProfileId!) })
+      toast.success('Budget created')
+      debug.success('Budgets', 'Budget created')
+      reset()
       onClose()
     },
-    onError: (err: unknown) => {
-      const code = (err as { response?: { data?: { code?: string } } }).response?.data?.code
-      if (code === 'DUPLICATE_BUDGET') {
-        toast.error('A budget already exists for this account and period.')
-        debug.error('Budgets', 'DUPLICATE_BUDGET — budget already exists for this account+period', err)
-      } else {
-        toast.error('Failed to save budget')
-        debug.error('Budgets', 'Failed to save budget', err)
-      }
+    onError: (err) => {
+      toast.error('Failed to create budget')
+      debug.error('Budgets', 'Budget creation failed', err)
     },
   })
 
-  const expenseAccounts = accounts.filter((a) => a.accountCategory === 4)
-  const accountOptions = (expenseAccounts.length > 0 ? expenseAccounts : accounts).map((a) => ({
-    value: a.id,
-    label: a.name,
-  }))
-
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? 'Edit Budget' : 'New Budget'}>
+    <Modal open={open} onClose={onClose} title="New Budget" size="sm">
       <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
+        <Input label="Name" placeholder="e.g. Groceries" error={errors.name?.message} {...register('name')} />
+        <Input label="Monthly Limit" type="number" step="0.01" error={errors.amount?.message} {...register('amount')} />
         <Select
           label="Account"
           options={accountOptions}
-          placeholder="Select expense account"
+          placeholder="Select account"
+          hint="Spending against this account is tracked toward the limit"
           error={errors.accountId?.message}
-          disabled={isEdit}
           {...register('accountId')}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Year" type="number" error={errors.year?.message} disabled={isEdit} {...register('year')} />
-          <Input label="Month (1-12, optional)" type="number" min={1} max={12} disabled={isEdit} {...register('month')} />
-        </div>
-        <Input label="Budget Amount" type="number" step="0.01" error={errors.budgetAmount?.message} {...register('budgetAmount')} />
-        <Input label="Notes (optional)" {...register('notes')} />
 
         <div className="flex gap-3 justify-end pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={isSubmitting || mutation.isPending}>
-            {isEdit ? 'Save Changes' : 'Create Budget'}
-          </Button>
+          <Button type="submit" loading={isSubmitting || mutation.isPending}>Create Budget</Button>
         </div>
       </form>
     </Modal>
