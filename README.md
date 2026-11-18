@@ -30,6 +30,8 @@ Unlike conventional expense trackers, Mi Finance combines accounting principles 
 
 ## Architecture & Design
 
+![Mi Finance Architecture](docs/architecture/architecture.png)
+
 Mi Finance follows a modular, domain-driven architecture organized around three primary domains:
 
 - **Financial Domain:** Owns accounts, transactions, allocations, loans and ledger operations.
@@ -119,6 +121,32 @@ The backend currently supports:
 - Financial reporting.
 
 Some planned capabilities are still under development, including recurring transaction scheduling, Daily Log API endpoints, general application settings and push notification delivery.
+
+## Screenshots
+
+### Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Accounts
+![Accounts](docs/screenshots/accounts.png)
+
+### Transactions
+![Transactions](docs/screenshots/transactions.png)
+
+### Transactions
+![Budgets](docs/screenshots/budgets.png)
+
+### Transactions
+![Goals](docs/screenshots/goals.png)
+
+### Transactions
+![Notifications](docs/screenshots/notifications.png)
+
+### Transactions
+![Reports](docs/screenshots/reports.png)
+
+### Transactions
+![Login](docs/screenshots/login-register.png)
 
 ## Future Enhancements
 
